@@ -5,19 +5,27 @@
 
 #ifdef BPM_OBJTOOL_COPY_ATTRIBUTE_NEEDED
 /*
- * Objtool compatibility: __copy and ___ADDRESSABLE attributes.
+ * Objtool compatibility: __copy attribute.
  */
 #ifndef __copy
 #define __copy(symbol)                                  \
         __attribute__((__copy__(symbol)))
 #endif
+#endif /* BPM_OBJTOOL_COPY_ATTRIBUTE_NEEDED */
 
+/*
+ * init_module()/cleanup_module() must be marked address-taken on every
+ * kernel. Otherwise objtool seals the ENDBR of the function behind the alias
+ * and loading the module faults with CONFIG_X86_KERNEL_IBT ("Missing ENDBR").
+ */
 #ifndef ___ADDRESSABLE
 #define ___ADDRESSABLE(sym, attrs) \
         static void * attrs __used __UNIQUE_ID(__PASTE(__addressable_,sym)) = (void *)&sym;
+#endif
+
+#ifndef __CFI_ADDRESSABLE
 #define __CFI_ADDRESSABLE(sym, attrs) ___ADDRESSABLE(sym, attrs)
 #endif
-#endif /* BPM_OBJTOOL_COPY_ATTRIBUTE_NEEDED */
 
 /*
  * The define overwriting module_init is based on the original module_init
@@ -57,7 +65,8 @@ extern void dependency_symbol(void);
 		dependency_symbol();					\
 		return initfn();					\
 	}								\
-	int init_module(void) __attribute__((cold,alias("__init_backport")));
+	int init_module(void) __attribute__((cold,alias("__init_backport")));	\
+	___ADDRESSABLE(init_module, __initdata);
 #endif
 
 #else
@@ -78,7 +87,8 @@ extern void dependency_symbol(void);
 	{								\
 		return initfn();					\
 	}								\
-	int init_module(void) __attribute__((cold,alias("__init_backport")));
+	int init_module(void) __attribute__((cold,alias("__init_backport")));	\
+	___ADDRESSABLE(init_module, __initdata);
 #endif
 #endif
 /*
@@ -116,7 +126,8 @@ extern void dependency_symbol(void);
 		exitfn();						\
 		rcu_barrier();						\
 	}								\
-	void cleanup_module(void) __attribute__((cold,alias("__exit_compat")));
+	void cleanup_module(void) __attribute__((cold,alias("__exit_compat")));	\
+	___ADDRESSABLE(cleanup_module, __exitdata);
 #endif
 #endif
 

@@ -1,5 +1,8 @@
 # ChangeLog
 
+## Release I915_26WW48.1_1146.106_25.2.68_250224.79
+* Fixed an issue causing kernel panic on RHEL 10.0
+
 ## Release I915_26WW47.2_1146.104_25.2.68_250224.78
 * Adjusted TBB scaleout wakeups to use a fanout factor of two, reducing reliance on oversubscribed secondary processors while limiting unnecessary wakeups.
 * Reduced the severity of harmless intermediate messages about missing support for optional pcode write-credit configuration, warning only when a required configuration adjustment fails.
